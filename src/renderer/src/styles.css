@@ -1,0 +1,790 @@
+@font-face {
+  font-family: 'Julius Sans One';
+  src: url('./assets/fonts/JuliusSansOne-Regular.ttf');
+}
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('./assets/fonts/Silkscreen-Regular.ttf');
+}
+@font-face {
+  font-family: 'Visux Mono';
+  src: url('./assets/fonts/VisuxMono-Regular.ttf');
+}
+
+:root {
+  /* The only grey here is a checkerboard of black and white dots. */
+  --dots: repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 4px 4px;
+  color-scheme: dark;
+  color: #fff;
+  background: #000;
+  font: 14px/1.5 'Silkscreen', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+}
+h1,
+h2,
+h3,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Julius Sans One', sans-serif;
+  font-weight: 400;
+}
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.mono {
+  font: 16px/1 'Visux Mono', monospace;
+}
+.icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+}
+.app.asleep {
+  cursor: none;
+}
+.main {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+/* In a wide window the drawer sits beside the picture, so changes can be seen as they are made. */
+@media (min-width: 900px) {
+  .with-drawer .main {
+    right: 380px;
+  }
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The preview of a video, between the bars. */
+.stage.framed {
+  --shape: 16 / 9;
+  inset: calc(var(--above) + 14px) 0 calc(var(--below) + 14px);
+  width: min(100cqw - 40px, (100cqh - var(--above) - var(--below) - 28px) * var(--shape));
+  height: auto;
+  margin: auto;
+  aspect-ratio: var(--shape);
+  outline: 1px solid #fff;
+}
+.stage.framed.tall {
+  --shape: 9 / 16;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  font: 14px/1 'Silkscreen', monospace;
+  color: #fff;
+  white-space: nowrap;
+  background: none;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.button.on {
+  color: #000;
+  background: #fff;
+}
+.button:hover:enabled {
+  box-shadow: inset 0 0 0 1px #fff;
+}
+.button.on:hover:enabled {
+  box-shadow: inset 0 0 0 2px #000;
+}
+.button:active:enabled {
+  translate: 0 1px;
+}
+.button:disabled {
+  text-decoration: line-through;
+  cursor: default;
+}
+.button:disabled:has(.icon) .icon {
+  mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+}
+.button.large {
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.group {
+  display: flex;
+  gap: 8px;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 20px;
+  /* Not quite opaque on purpose. Chromium skips the parts of a canvas behind opaque boxes, but crops a
+     WebGL canvas upside down, which blanks a strip at the other end of the window. */
+  background: rgb(0 0 0 / 99.6%);
+  transition:
+    opacity 0.25s,
+    translate 0.25s,
+    visibility 0.25s;
+}
+.top {
+  top: 0;
+  justify-content: space-between;
+  border-bottom: 1px solid #fff;
+}
+.bottom {
+  bottom: 0;
+  border-top: 1px solid #fff;
+}
+.asleep .bar {
+  opacity: 0;
+  visibility: hidden;
+}
+.asleep .top {
+  translate: 0 -12px;
+}
+.asleep .bottom {
+  translate: 0 12px;
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* The logo is white on black, so its brightness serves as its shape. */
+.mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0;
+  background: #fff;
+  mask: url('./assets/logo.png') center / 100% 100% no-repeat luminance;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.title {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seek {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 120px;
+}
+.bar [hidden] {
+  display: none;
+}
+.listening {
+  flex: 1;
+}
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.volume input {
+  width: 90px;
+}
+
+input[type='range'] {
+  --fill: 0%;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / var(--fill) 100% no-repeat,
+    var(--dots);
+}
+input[type='range']::-webkit-slider-thumb {
+  width: 12px;
+  height: 20px;
+  margin-top: -6px;
+  appearance: none;
+  background: #fff;
+  border: 2px solid #000;
+}
+input[type='range']:disabled {
+  cursor: default;
+}
+input[type='range']:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.meter {
+  --level: 0%;
+  --peak: 0%;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  /* METER_WIDTH in gl/renderer.ts keeps this much free of panels. */
+  width: 58px;
+  height: clamp(170px, 46%, 420px);
+  padding: 8px 0;
+  font-size: 12px;
+  line-height: 1;
+  /* Not quite opaque for the same reason as the bars. */
+  background: rgb(0 0 0 / 99.6%);
+  border: 1px solid #fff;
+  border-right: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.meter-scale {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-height: 0;
+}
+.meter-track {
+  width: 14px;
+  background:
+    linear-gradient(#fff, #fff) 0 calc(100% - var(--peak)) / 100% 2px no-repeat,
+    linear-gradient(#fff, #fff) 0 100% / 100% var(--level) no-repeat,
+    var(--dots);
+}
+.meter ol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Centres the first and last figure on the ends of the scale. */
+  margin: -6px 0;
+  list-style: none;
+}
+
+.welcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.welcome .mark {
+  width: 96px;
+  height: 96px;
+  margin: 0 0 -6px;
+}
+.welcome h1 {
+  margin-bottom: 14px;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+}
+.welcome .button {
+  background: #000;
+}
+.welcome-corner {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+}
+
+.lane,
+.notes-status {
+  padding: 2px 6px;
+  background: #000;
+}
+
+.notes {
+  position: absolute;
+  pointer-events: none;
+}
+.lane {
+  position: absolute;
+  left: 0;
+}
+.lane .mono {
+  display: inline-block;
+  min-width: 27px;
+}
+.notes-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 10px 14px;
+  text-align: center;
+  border: 1px solid #fff;
+  translate: -50% -50%;
+}
+
+/* The frequency monitor's labels. Everything is put in place by showMonitor. */
+.monitor {
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+}
+.monitor [hidden],
+.monitor[hidden] {
+  display: none;
+}
+.monitor small {
+  font-size: 12px;
+}
+.monitor [data-decibels],
+.monitor [data-hertz],
+.monitor [data-zone],
+.monitor-tip {
+  position: absolute;
+}
+.monitor [data-decibels],
+.monitor [data-hertz] {
+  padding: 1px 3px;
+  background: rgb(0 0 0 / 99.6%);
+}
+.monitor [data-decibels] {
+  translate: -100% -50%;
+}
+.monitor [data-hertz] {
+  translate: -50% 0;
+}
+.monitor [data-zone] {
+  display: grid;
+  gap: 3px;
+  padding-left: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 99.6%);
+  border-left: 1px solid #fff;
+}
+.monitor-tip {
+  display: grid;
+  gap: 5px;
+  padding: 7px 9px;
+  text-align: center;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 99.6%);
+  border: 1px solid #fff;
+  translate: -50% -100%;
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: min(380px, 100%);
+  overflow: hidden auto;
+  padding: 0 20px 24px;
+  background: #000;
+  border-left: 1px solid #fff;
+  scrollbar-color: #fff #000;
+}
+.drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -20px;
+  padding: 14px 20px;
+  background: #000;
+}
+.drawer-head h2 {
+  font-size: 24px;
+}
+.drawer section {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0 20px;
+}
+.drawer section + section {
+  border-top: 4px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #fff 0 2px, #000 2px 4px) 1;
+}
+.drawer h3 {
+  font-size: 17px;
+}
+.drawer section > .button {
+  justify-self: start;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hint {
+  font-size: 12px;
+}
+.setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.setting input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+input[type='text'] {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  font: 14px/1 'Silkscreen', monospace;
+  color: #fff;
+  background: #000;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  user-select: text;
+}
+input[type='text']::selection {
+  color: #000;
+  background: #fff;
+}
+.export-foot {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 0 -20px -24px;
+  padding: 16px 20px 20px;
+  background: #000;
+  border-top: 1px solid #fff;
+}
+.export-foot p {
+  overflow-wrap: anywhere;
+}
+.export-track {
+  width: 100%;
+  height: 8px;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / var(--fill) 100% no-repeat,
+    var(--dots);
+}
+.range-pair {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 24px;
+}
+.range-pair::before {
+  position: absolute;
+  inset: 8px 0;
+  content: '';
+  background:
+    linear-gradient(90deg, transparent var(--from), #fff var(--from) var(--to), transparent var(--to)),
+    var(--dots);
+}
+/* The two inputs lie on top of each other, so only their handles take the pointer. */
+.range-pair input {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.range-pair input::-webkit-slider-runnable-track {
+  background: none;
+}
+.range-pair input::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+
+.map {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #fff;
+}
+.map.tall {
+  justify-self: center;
+  width: 60%;
+  aspect-ratio: 9 / 16;
+}
+.map-panel {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 11px;
+  background: #000;
+  border: 2px solid #fff;
+  cursor: move;
+  touch-action: none;
+}
+.map-panel:focus-visible {
+  z-index: 1;
+  color: #000;
+  background: #fff;
+}
+.map-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--dots);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.queue {
+  list-style: none;
+}
+.queue li {
+  display: flex;
+  align-items: stretch;
+}
+.queue button {
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.queue-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.queue-note {
+  display: block;
+  font-size: 12px;
+}
+.queue li[aria-current] {
+  color: #000;
+  background: #fff;
+}
+.queue li:not([aria-current]):hover {
+  outline: 1px solid #fff;
+}
+
+.message {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100% - 40px);
+  padding: 12px 16px;
+  background: #000;
+  border: 1px solid #fff;
+  translate: -50% 0;
+}
+.dropping {
+  position: absolute;
+  inset: 16px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  font: 40px/1 'Julius Sans One', sans-serif;
+  text-shadow: 0 0 12px #000;
+  border: 4px dashed #fff;
+  pointer-events: none;
+}
+
+/* The overlay: a window of its own, above other apps. */
+.float-page {
+  background: transparent;
+}
+.float {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  border: 1px solid #fff;
+  cursor: move;
+  touch-action: none;
+}
+.float.bare {
+  background: none;
+  border-color: transparent;
+}
+.float.bare:hover {
+  border: 1px dashed #fff;
+}
+/* Both lie on the picture, so that it keeps its size when they go. */
+.float-bar,
+.float-seek {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  background: rgb(0 0 0 / 99.6%);
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+}
+.float-bar {
+  top: 0;
+  padding-left: 6px;
+  border-bottom: 1px solid #fff;
+}
+.float-seek {
+  bottom: 0;
+  gap: 10px;
+  /* Clear of the corner that resizes the window. */
+  padding: 0 22px 0 8px;
+  border-top: 1px solid #fff;
+  cursor: default;
+}
+.float.asleep :is(.float-bar, .float-seek) {
+  opacity: 0;
+  visibility: hidden;
+}
+.float-mark {
+  position: absolute;
+  inset: 0;
+  width: min(64px, 50cqh);
+  height: min(64px, 50cqh);
+  margin: auto;
+}
+.float-bar .mark {
+  width: 28px;
+  height: 28px;
+  margin: 0 8px 0 0;
+}
+.float-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.float-bar button {
+  padding: 8px;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.float-bar button:focus-visible {
+  outline-offset: -3px;
+}
+.float-bar button:disabled {
+  cursor: default;
+  mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+}
+.float-bar .icon {
+  width: 14px;
+  height: 14px;
+}
+.float-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+.float .meter {
+  top: 0;
+  height: 100%;
+  /* Clear of the corner that resizes the window. */
+  padding-bottom: 18px;
+  border-width: 0;
+  translate: none;
+}
+@container (max-height: 160px) {
+  .float .meter ol {
+    display: none;
+  }
+}
+.float-grip {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--dots);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.float.bare:not(:hover) .float-grip {
+  visibility: hidden;
+}
+
+@container (max-width: 1080px) {
+  .bottom {
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
+  .seek {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .bottom .group:last-child {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .bottom .group:last-child .button {
+    padding: 0 9px;
+  }
+  .volume input {
+    width: 70px;
+  }
+}
+@container (max-width: 760px) {
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .top .group {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .float-bar,
+  .float-seek {
+    transition: none;
+  }
+}

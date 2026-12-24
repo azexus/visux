@@ -1,0 +1,29 @@
+appId: com.nullcandyy.visux
+productName: Visux
+directories:
+  output: dist
+  buildResources: build
+# An allowlist, so songs or notes lying in the project folder can never be packaged.
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: licenses
+    to: licenses
+  - from: LICENSE
+    to: licenses/LICENSE-Visux.txt
+electronLanguages: [en-US]
+linux:
+  target: [deb, AppImage]
+  icon: build/icons
+  category: AudioVideo
+  synopsis: Offline dithered music visualizer
+  maintainer: nullcandyy <nullcandyy@localhost>
+  executableName: visux
+  syncDesktopName: true
+deb:
+  # pulseaudio-utils has the recorder that the desktop audio mode uses.
+  recommends: [libappindicator3-1, pulseaudio-utils]
+  artifactName: visux_${version}_${arch}.deb
+appImage:
+  artifactName: Visux-${version}-${arch}.AppImage
